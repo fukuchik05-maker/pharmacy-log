@@ -59,7 +59,7 @@ async function saveLogs(logs, onProgress) {
 async function saveMasters(masters) {
   await setDoc(doc(db, MASTERS, "current"), {
     members: masters.members || [],
-    checklist: masters.checklist || {},
+    checklist: window.Checklist.commonList(masters.checklist, masters.members),
     premixes: masters.premixes || [],
     doctors: masters.doctors || [],
     updatedAt: new Date().toISOString()
@@ -70,12 +70,12 @@ async function saveMasters(masters) {
 async function getMasters() {
   var snap = await getDoc(doc(db, MASTERS, "current"));
   if (!snap.exists()) {
-    return { members: [], checklist: {}, premixes: [], doctors: [] };
+    return { members: [], checklist: [], premixes: [], doctors: [] };
   }
   var data = snap.data();
   return {
     members: data.members || [],
-    checklist: data.checklist || {},
+    checklist: window.Checklist.commonList(data.checklist, data.members),
     premixes: data.premixes || [],
     doctors: data.doctors || []
   };

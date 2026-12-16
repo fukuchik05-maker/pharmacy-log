@@ -139,10 +139,9 @@
     }).join("");
     return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">' + blocks + "</div>";
   }
-  function checklistBody(masters, author) {
-    var items = (masters.checklist && masters.checklist[author]) || [];
-    if (!author) return '<div class="hint">先に記入者を選んでください。</div>';
-    if (!items.length) return '<div class="hint">この記入者のチェック項目はありません。</div>';
+  function checklistBody(masters) {
+    var items = root.Checklist.commonList(masters.checklist, masters.members);
+    if (!items.length) return '<div class="hint">チェック項目はありません。</div>';
     return items.map(function (item) {
       return '<div class="edit-row"><label><input type="checkbox" data-checklist-item="' + esc(item) +
         '"> ' + esc(item) + "</label></div>";
@@ -192,7 +191,7 @@
     doctorChanges: function (m) { return doctorChangesBody(m); },
     premixes: function (m) { return premixesBody(m); },
     packer: function () { return packerBody(); },
-    checklist: function (m, author) { return checklistBody(m, author); },
+    checklist: function (m) { return checklistBody(m); },
     meisai: function () { return meisaiBody(); },
     notes: function () { return notesBody(); }
   };
@@ -203,13 +202,13 @@
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   }
 
-  function sectionCardHtml(key, masters, author) {
+  function sectionCardHtml(key, masters) {
     var on = ES.DEFAULT_ON.indexOf(key) >= 0;
     return '<div class="card" data-section-card="' + key + '">' +
       '<div class="sec-title"><label><input type="checkbox" data-section-toggle="' + key + '"' +
       (on ? " checked" : "") + "> " + ES.SECTION_TITLES[key] + "</label></div>" +
       '<div data-section-body="' + key + '"' + (on ? "" : ' style="opacity:.4;pointer-events:none"') + ">" +
-      SECTION_BODY[key](masters, author) + "</div></div>";
+      SECTION_BODY[key](masters) + "</div></div>";
   }
 
   function render(container, masters) {
@@ -223,7 +222,7 @@
       '<input type="date" class="text-input" id="entryDate" value="' + todayStr() + '"></div>' +
       '<div class="edit-row"><label>記入者</label>' +
       '<select class="text-input" id="entryAuthor">' + authorOpts + "</select></div></div>" +
-      SECTION_ORDER.map(function (key) { return sectionCardHtml(key, masters, ""); }).join("");
+      SECTION_ORDER.map(function (key) { return sectionCardHtml(key, masters); }).join("");
 
     // セクションの有効/無効トグル
     container.addEventListener("change", function (e) {
@@ -232,12 +231,6 @@
       var body = container.querySelector('[data-section-body="' + t.getAttribute("data-section-toggle") + '"]');
       if (t.checked) { body.style.opacity = ""; body.style.pointerEvents = ""; }
       else { body.style.opacity = ".4"; body.style.pointerEvents = "none"; }
-    });
-
-    // 記入者変更 → checklist セクションを再描画
-    container.querySelector("#entryAuthor").addEventListener("change", function (e) {
-      var body = container.querySelector('[data-section-body="checklist"]');
-      body.innerHTML = checklistBody(masters, e.target.value);
     });
 
     // wardRx 合計(枚・件)の自動計算

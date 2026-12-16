@@ -36,7 +36,7 @@ async function boot() {
   try {
     var snap = await getDoc(doc(db, "masters", "current"));
     masters = snap.exists() ? snap.data()
-      : { members: [], checklist: {}, premixes: [], doctors: [] };
+      : { members: [], checklist: [], premixes: [], doctors: [] };
   } catch (e) {
     showFatal("マスタの取得に失敗しました（" + describe(e) + "）");
     return;

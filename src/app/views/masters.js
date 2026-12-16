@@ -19,14 +19,6 @@
       '<div class="sec-title ' + (titleClass || "") + '">' + title + "</div>" + body + "</div>";
   }
 
-  function cloneChecklist(src) {
-    var out = {};
-    Object.keys(src || {}).forEach(function (member) {
-      out[member] = (src[member] || []).slice();
-    });
-    return out;
-  }
-
   function simpleListSectionHtml(key, list) {
     var def = SIMPLE_LISTS[key];
     var rows = list.map(function (name, index) {
@@ -46,30 +38,19 @@
   function render(container, masters, onSave) {
     var state = {
       members: (masters.members || []).slice(),
-      checklist: cloneChecklist(masters.checklist),
+      checklist: root.Checklist.commonList(masters.checklist, masters.members),
       premixes: (masters.premixes || []).slice(),
       doctors: (masters.doctors || []).slice()
     };
-    var selectedMember = state.members[0] || "";
 
     function checklistSectionHtml() {
-      if (!state.members.length) {
-        return card("チェックリスト編集", '<p class="hint">記入者を追加してください。</p>');
-      }
-      if (state.members.indexOf(selectedMember) === -1) selectedMember = state.members[0];
-      var items = state.checklist[selectedMember] || [];
-      var options = state.members.map(function (m) {
-        return '<option value="' + esc(m) + '"' + (m === selectedMember ? " selected" : "") +
-          ">" + esc(m) + "</option>";
-      }).join("");
-      var rows = items.map(function (item, index) {
+      var rows = state.checklist.map(function (item, index) {
         return "<tr><td>" + esc(item) + "</td><td>" +
           '<button type="button" class="btn btn-row-remove" data-remove-check data-index="' +
           index + '">削除</button></td></tr>';
       }).join("");
       var body =
-        '<div class="edit-row"><label>記入者を選択</label>' +
-        '<select class="text-input" id="checklistMemberSel">' + options + "</select></div>" +
+        '<p class="hint">全員共通の項目です。</p>' +
         '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>チェック項目</th><th></th></tr></thead>' +
         "<tbody>" + rows + "</tbody></table></div>" +
         '<div class="edit-row">' +
@@ -106,27 +87,17 @@
           var value = input.value.trim();
           if (!value) return;
           state[key].push(value);
-          if (key === "members" && !state.checklist[value]) state.checklist[value] = [];
           renderAll();
         });
       });
-
-      var memberSel = container.querySelector("#checklistMemberSel");
-      if (memberSel) {
-        memberSel.addEventListener("change", function () {
-          selectedMember = memberSel.value;
-          renderAll();
-        });
-      }
 
       var addCheckBtn = container.querySelector("#addCheckItemBtn");
       if (addCheckBtn) {
         addCheckBtn.addEventListener("click", function () {
           var input = container.querySelector("#newCheckItemInput");
           var value = input.value.trim();
-          if (!value) return;
-          if (!state.checklist[selectedMember]) state.checklist[selectedMember] = [];
-          state.checklist[selectedMember].push(value);
+          if (!value || state.checklist.indexOf(value) !== -1) return;
+          state.checklist.push(value);
           renderAll();
         });
       }
@@ -134,7 +105,7 @@
       container.querySelectorAll("[data-remove-check]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var index = Number(btn.getAttribute("data-index"));
-          state.checklist[selectedMember].splice(index, 1);
+          state.checklist.splice(index, 1);
           renderAll();
         });
       });

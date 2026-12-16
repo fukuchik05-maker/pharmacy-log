@@ -49,6 +49,10 @@ node tests/hospital-csv.test.js
 node tests/accum-csv.test.js
 ```
 
+```bash
+node tests/checklist.test.js
+```
+
 ## 実データによる検証
 
 リポジトリには患者情報を含むデータを置かない。手元の実データに対しては次で検証する。
