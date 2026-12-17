@@ -4,7 +4,7 @@ import {
   getFirestore, doc, getDoc, collection, addDoc, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "../../firebase-config.js";
-import { initEntryQr, resetEntryQr } from "./entry-qr.js";
+import { initEntryQr, resetEntryQr, entryQrProblem } from "./entry-qr.js";
 
 var app = initializeApp(FIREBASE_CONFIG);
 var auth = getAuth(app);
@@ -62,6 +62,8 @@ async function submit(uid) {
   if (!picked.author) problems.push("記入者を選んでください");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(picked.date)) problems.push("日付が正しくありません");
   if (!Object.keys(picked.payload).length) problems.push("記入したセクションがありません");
+  var qrProblem = entryQrProblem(el("form")); // QR を反映した日付と違う日付で送らない（V3.6.0）
+  if (qrProblem) problems.push(qrProblem);
   if (problems.length) {
     el("submitMsg").innerHTML = '<span class="err">' + problems.join(" / ") + "</span>";
     return;
@@ -79,6 +81,7 @@ async function submit(uid) {
       status: "pending",
       payload: picked.payload
     });
+    resetEntryQr(); // 開いたままのカメラを止める
     el("formWrap").hidden = true;
     el("done").hidden = false;
     el("submitBtn").disabled = false;
