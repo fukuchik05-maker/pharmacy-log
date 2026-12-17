@@ -152,3 +152,10 @@ input[type=file]{font-size:13px;margin:.5rem 0}
   .report-meta{padding-bottom:3px!important}
   @page{margin:6mm;size:A4 portrait}
 }
+
+/* かんたん入力：集計の QR（V3.6.0） */
+[data-qr-slot]{margin-top:.5rem}
+[data-qr-area]:empty{display:none}
+[data-qr-area]{margin-top:.5rem;display:flex;flex-direction:column;gap:.4rem}
+.qr-cam video{width:100%;max-width:420px;border-radius:8px;background:#000}
+.qr-actions{display:flex;gap:.5rem;flex-wrap:wrap}

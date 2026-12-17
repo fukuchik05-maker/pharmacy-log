@@ -4,6 +4,7 @@ import {
   getFirestore, doc, getDoc, collection, addDoc, query, where, getDocs
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { FIREBASE_CONFIG } from "../../firebase-config.js";
+import { initEntryQr, resetEntryQr } from "./entry-qr.js";
 
 var app = initializeApp(FIREBASE_CONFIG);
 var auth = getAuth(app);
@@ -43,11 +44,13 @@ async function boot() {
   }
 
   window.EntryForm.render(el("form"), masters);
+  initEntryQr(el("form")); // #form は作り直されないので1回だけ
   el("submitBtn").addEventListener("click", function () { submit(uid); });
   el("refreshMineBtn").addEventListener("click", function () { refreshMine(uid); });
   el("againBtn").addEventListener("click", function () {
     el("done").hidden = true;
     el("formWrap").hidden = false;
+    resetEntryQr();
     window.EntryForm.render(el("form"), masters);
   });
   await refreshMine(uid);

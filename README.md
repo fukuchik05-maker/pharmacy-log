@@ -53,6 +53,38 @@ node tests/accum-csv.test.js
 node tests/checklist.test.js
 ```
 
+```bash
+node tests/daily-qr.test.js
+```
+
+```bash
+node tests/dept-report.test.js
+```
+
+```bash
+node tests/draft-merge.test.js
+```
+
+```bash
+node tests/entry-sections.test.js
+```
+
+```bash
+node tests/holidays.test.js
+```
+
+```bash
+node tests/hospital-import-core.test.js
+```
+
+```bash
+node tests/month.test.js
+```
+
+```bash
+node tests/monthly-report.test.js
+```
+
 ## 実データによる検証
 
 リポジトリには患者情報を含むデータを置かない。手元の実データに対しては次で検証する。

@@ -221,7 +221,9 @@
       '<div class="card"><div class="edit-row"><label>日付</label>' +
       '<input type="date" class="text-input" id="entryDate" value="' + todayStr() + '"></div>' +
       '<div class="edit-row"><label>記入者</label>' +
-      '<select class="text-input" id="entryAuthor">' + authorOpts + "</select></div></div>" +
+      '<select class="text-input" id="entryAuthor">' + authorOpts + "</select></div>" +
+      // 集計の QR（V3.6.0。中身は entry-qr.js が出す）
+      '<div data-qr-slot><button type="button" class="btn" data-qr-open>集計の QR を読む</button><div data-qr-area></div></div></div>' +
       SECTION_ORDER.map(function (key) { return sectionCardHtml(key, masters); }).join("");
 
     // セクションの有効/無効トグル
