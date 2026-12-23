@@ -62,6 +62,10 @@ node tests/dept-report.test.js
 ```
 
 ```bash
+node tests/doctor-field.test.js
+```
+
+```bash
 node tests/draft-merge.test.js
 ```
 

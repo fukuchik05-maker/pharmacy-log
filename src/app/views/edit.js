@@ -26,7 +26,7 @@
       title: "疑義照会",
       fields: [
         { field: "type", type: "select", options: INQ_TYPES, label: "区分" },
-        { field: "doctor", type: "text", label: "医師" },
+        { field: "doctor", type: "doctor", label: "医師" },
         { field: "memo", type: "text", label: "内容" },
         { field: "changed", type: "checkbox", label: "処方変更" }
       ]
@@ -212,7 +212,8 @@
 
   // === 明細系(行の追加・削除ができる)セクション ===
 
-  function fieldInputHtml(spec, value) {
+  function fieldInputHtml(spec, value, doctors) {
+    if (spec.type === "doctor") return root.DoctorField.html(doctors, value);
     if (spec.type === "select") {
       var opts = spec.options.map(function (opt) {
         var label = (spec.optionLabels && spec.optionLabels[opt]) || opt;
@@ -231,18 +232,18 @@
     return '<input type="text" class="text-input" data-field="' + spec.field + '" value="' + esc(value) + '">';
   }
 
-  function listRowHtml(fields, item) {
+  function listRowHtml(fields, item, doctors) {
     var cells = fields.map(function (spec) {
-      return "<td>" + fieldInputHtml(spec, item ? item[spec.field] : undefined) + "</td>";
+      return "<td>" + fieldInputHtml(spec, item ? item[spec.field] : undefined, doctors) + "</td>";
     }).join("");
     return "<tr data-row>" + cells +
       '<td><button type="button" class="btn btn-row-remove" data-remove-row>削除</button></td></tr>';
   }
 
-  function listSectionHtml(sectionKey, list) {
+  function listSectionHtml(sectionKey, list, doctors) {
     var def = LIST_SECTIONS[sectionKey];
     var head = def.fields.map(function (f) { return "<th>" + f.label + "</th>"; }).join("") + "<th></th>";
-    var rows = (list || []).map(function (item) { return listRowHtml(def.fields, item); }).join("");
+    var rows = (list || []).map(function (item) { return listRowHtml(def.fields, item, doctors); }).join("");
     var body = '<div class="tbl-wrap"><table class="tbl" data-section="' + sectionKey + '">' +
       "<thead><tr>" + head + "</tr></thead><tbody data-rows>" + rows + "</tbody></table></div>" +
       '<button type="button" class="btn" data-add-row="' + sectionKey + '">+ 行追加</button>';
@@ -269,14 +270,15 @@
 
   // 「+ 行追加」「削除」は行数が動的に変わるため、イベント委譲で処理する。
   // body には render() のたびに作り直される #editBody を渡す(詳細は render() 側のコメント参照)。
-  function attachListEvents(body) {
+  function attachListEvents(body, doctors) {
+    body.addEventListener("change", root.DoctorField.handleChange);
     body.addEventListener("click", function (event) {
       var addBtn = event.target.closest("[data-add-row]");
       if (addBtn) {
         var sectionKey = addBtn.getAttribute("data-add-row");
         var def = LIST_SECTIONS[sectionKey];
         var tbody = addBtn.closest(".card").querySelector("[data-rows]");
-        tbody.insertAdjacentHTML("beforeend", listRowHtml(def.fields, null));
+        tbody.insertAdjacentHTML("beforeend", listRowHtml(def.fields, null, doctors));
         return;
       }
       var removeBtn = event.target.closest("[data-remove-row]");
@@ -378,7 +380,7 @@
       premixSection(normalized, masters) +
       doctorChangesSection(normalized) +
       packerSection(normalized) +
-      listSectionHtml("inquiries", normalized.inquiries) +
+      listSectionHtml("inquiries", normalized.inquiries, masters.doctors) +
       listSectionHtml("mrVisits", normalized.mrVisits) +
       listSectionHtml("contacts", normalized.contacts) +
       listSectionHtml("drugs", normalized.drugs) +
@@ -391,7 +393,7 @@
     // #editBody は render() のたびに innerHTML ごと作り直されるため、ここに委譲用の
     // クリックリスナーを付ける。container(= 詳細画面の器)自体は編集を開くたびに
     // 使い回されるので、container に直接付けると開くたびにリスナーが積み重なってしまう。
-    attachListEvents(container.querySelector("#editBody"));
+    attachListEvents(container.querySelector("#editBody"), masters.doctors);
 
     container.querySelector("#editCancelBtn").addEventListener("click", onCancel);
     container.querySelector("#editSaveBtn").addEventListener("click", function () {

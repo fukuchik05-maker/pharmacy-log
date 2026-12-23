@@ -116,6 +116,8 @@ input[type=file]{font-size:13px;margin:.5rem 0}
   .tbl-stack td input[type=checkbox]{width:22px;height:22px}
   .tbl-stack td:last-child{justify-content:flex-end}
 }
+.doctor-field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+td .doctor-field .text-input{flex:none}
 
 /* 月報 */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}

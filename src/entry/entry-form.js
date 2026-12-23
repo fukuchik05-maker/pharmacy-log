@@ -17,7 +17,7 @@
   var LIST_SECTIONS = {
     inquiries: { title: "疑義照会", stack: true, fields: [
       { field: "type", type: "select", options: DL.INQ_TYPES, label: "区分" },
-      { field: "doctor", type: "text", label: "医師" },
+      { field: "doctor", type: "doctor", label: "医師" },
       { field: "memo", type: "text", label: "内容" },
       { field: "changed", type: "checkbox", label: "処方変更" }
     ] },
@@ -152,7 +152,8 @@
   }
 
   // --- 明細系(行の追加・削除) ---
-  function fieldInputHtml(spec, value) {
+  function fieldInputHtml(spec, value, doctors) {
+    if (spec.type === "doctor") return root.DoctorField.html(doctors, value);
     if (spec.type === "select") {
       var opts = spec.options.map(function (opt) {
         var label = (spec.optionLabels && spec.optionLabels[opt]) || opt;
@@ -168,10 +169,10 @@
     }
     return '<input type="text" class="text-input" data-field="' + spec.field + '" value="' + esc(value) + '">';
   }
-  function listRowHtml(fields) {
+  function listRowHtml(fields, doctors) {
     // data-label は、縦並び（.tbl-stack）で見出しの代わりに出す
     var cells = fields.map(function (spec) {
-      return '<td data-label="' + spec.label + '">' + fieldInputHtml(spec, undefined) + "</td>";
+      return '<td data-label="' + spec.label + '">' + fieldInputHtml(spec, undefined, doctors) + "</td>";
     }).join("");
     return "<tr data-row>" + cells + '<td><button type="button" class="btn" data-remove-row>削除</button></td></tr>';
   }
@@ -238,6 +239,8 @@
       else { body.style.opacity = ".4"; body.style.pointerEvents = "none"; }
     });
 
+    container.addEventListener("change", root.DoctorField.handleChange);
+
     // wardRx 合計(枚・件)の自動計算
     container.addEventListener("input", function (e) {
       if (!e.target.closest("[data-wardrx-ward]")) return;
@@ -257,7 +260,7 @@
       if (add) {
         var key = add.getAttribute("data-add-row");
         add.closest(".card").querySelector('table[data-section="' + key + '"] [data-rows]')
-          .insertAdjacentHTML("beforeend", listRowHtml(LIST_SECTIONS[key].fields));
+          .insertAdjacentHTML("beforeend", listRowHtml(LIST_SECTIONS[key].fields, masters.doctors));
         return;
       }
       var rm = e.target.closest("[data-remove-row]");

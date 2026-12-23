@@ -9,6 +9,7 @@
 <body>
   <header class="app-header">
     <div class="app-title">薬局業務日誌 <span class="app-version">3-6 (2026-12-17)</span></div>
+    <!-- V3.7.0 疑義照会の医師を、医師マスタから選ぶ形にする -->
     <!-- V3.6.1 かんたん入力の明細を、スマホ幅では縦並びにする -->
     <!-- V3.6.0 かんたん入力で、rx-diff の daily.html が出す業務日誌の処理件数の QR を読み、確認の表を見てから外来・病棟別注射・病棟別処方箋の欄に反映する -->
     <!-- V3.5.0 チェックリストを全員共通の1つのリストに変更 -->
@@ -116,6 +117,7 @@
   <script src="src/app/draft-merge.js"></script>
   <script src="src/app/views/list.js"></script>
   <script src="src/app/views/detail.js"></script>
+  <script src="src/model/doctor-field.js"></script>
   <script src="src/app/views/edit.js"></script>
   <script src="src/app/views/report.js"></script>
   <script src="src/app/views/masters.js"></script>
