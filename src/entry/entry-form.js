@@ -15,32 +15,32 @@
     { key: "tab", label: "錠剤分包機" }, { key: "san", label: "散剤分包機" }
   ];
   var LIST_SECTIONS = {
-    inquiries: { title: "疑義照会", fields: [
+    inquiries: { title: "疑義照会", stack: true, fields: [
       { field: "type", type: "select", options: DL.INQ_TYPES, label: "区分" },
       { field: "doctor", type: "text", label: "医師" },
       { field: "memo", type: "text", label: "内容" },
       { field: "changed", type: "checkbox", label: "処方変更" }
     ] },
-    mrVisits: { title: "MR訪問", fields: [
+    mrVisits: { title: "MR訪問", stack: true, fields: [
       { field: "company", type: "text", label: "会社" },
       { field: "memo", type: "text", label: "内容" }
     ] },
-    contacts: { title: "問い合わせ", fields: [
+    contacts: { title: "問い合わせ", stack: true, fields: [
       { field: "from", type: "select", options: DL.CONTACT_FROM, label: "区分" },
       { field: "memo", type: "text", label: "内容" }
     ] },
-    drugs: { title: "薬剤管理", fields: [
+    drugs: { title: "薬剤管理", stack: true, fields: [
       { field: "type", type: "select", options: DL.DRUG_TYPES, optionLabels: DRUG_LABELS, label: "区分" },
       { field: "name", type: "text", label: "薬品名" }
     ] },
-    shortages: { title: "欠品", fields: [
+    shortages: { title: "欠品", stack: true, fields: [
       { field: "name", type: "text", label: "薬品名" },
       { field: "qty", type: "number", label: "数量" }
     ] },
     meetings: { title: "会議", fields: [
       { field: "type", type: "select", options: DL.MEETING_TYPES, label: "種別" }
     ] },
-    trainings: { title: "研修会", fields: [
+    trainings: { title: "研修会", stack: true, fields: [
       { field: "theme", type: "text", label: "テーマ" },
       { field: "lecturer", type: "text", label: "担当者" },
       { field: "count", type: "number", label: "参加人数" }
@@ -169,7 +169,10 @@
     return '<input type="text" class="text-input" data-field="' + spec.field + '" value="' + esc(value) + '">';
   }
   function listRowHtml(fields) {
-    var cells = fields.map(function (spec) { return "<td>" + fieldInputHtml(spec, undefined) + "</td>"; }).join("");
+    // data-label は、縦並び（.tbl-stack）で見出しの代わりに出す
+    var cells = fields.map(function (spec) {
+      return '<td data-label="' + spec.label + '">' + fieldInputHtml(spec, undefined) + "</td>";
+    }).join("");
     return "<tr data-row>" + cells + '<td><button type="button" class="btn" data-remove-row>削除</button></td></tr>';
   }
   function meisaiBody() {
@@ -178,7 +181,7 @@
       var head = def.fields.map(function (f) { return "<th>" + f.label + "</th>"; }).join("") + "<th></th>";
       return '<div style="margin-bottom:.75rem"><div style="font-size:12px;font-weight:600;margin-bottom:4px">' +
         def.title + "</div>" +
-        '<div class="tbl-wrap"><table class="tbl" data-section="' + key + '"><thead><tr>' + head +
+        '<div class="tbl-wrap"><table class="tbl' + (def.stack ? " tbl-stack" : "") + '" data-section="' + key + '"><thead><tr>' + head +
         "</tr></thead><tbody data-rows></tbody></table></div>" +
         '<button type="button" class="btn" data-add-row="' + key + '">+ 行追加</button></div>';
     }).join("");

@@ -105,6 +105,18 @@ input[type=file]{font-size:13px;margin:.5rem 0}
 .btn-row-remove{padding:3px 10px;font-size:12px;color:#991B1B;border-color:#F3D5D5}
 .notice-err{background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5}
 
+/* かんたん入力：スマホ幅では、明細の1行を項目ごとに縦に並べる */
+@media screen and (max-width:600px){
+  .tbl-stack thead{display:none}
+  .tbl-stack,.tbl-stack tbody,.tbl-stack tr,.tbl-stack td{display:block}
+  .tbl-stack tr{border:1px solid #D4D9E2;border-radius:8px;padding:6px 10px;margin-bottom:8px}
+  .tbl.tbl-stack td{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:none}
+  .tbl-stack td[data-label]::before{content:attr(data-label);flex:0 0 5em;font-size:12px;color:#6B7280}
+  .tbl-stack td .text-input{flex:1;min-width:0}
+  .tbl-stack td input[type=checkbox]{width:22px;height:22px}
+  .tbl-stack td:last-child{justify-content:flex-end}
+}
+
 /* 月報 */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
 .bar-wrap{display:flex;align-items:center;gap:8px;margin-bottom:4px}
