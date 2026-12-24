@@ -1,4 +1,4 @@
-// かんたん入力：［集計の QR を読む］（V3.6.0）
+// かんたん入力：［集計の QR を読む］（V3.6.0。V3.8.0 で持参薬も）
 // rx-diff の daily.html が出す QR（形式 PLOG1）をカメラ（または画像）で読み、確認の表を出してから、QR にある欄だけに入れる。
 // 読む部品は pharmacy-inventory の audit.html と同じ zxing-wasm 3.1.3（CDN）。押したときに初めて読み込む。
 // 入力画面（#form の中）は［続けてもう1件入力］で作り直されるので、イベントは #form に1回だけ付けて委譲で受ける。
@@ -106,6 +106,13 @@ function dateMismatch(qrDate, date) {
   return '<div class="err">QR は ' + esc(md(qrDate)) + " の集計です。入力画面の日付（" + esc(date ? md(date) : "未入力") + "）と違うので反映しません</div>";
 }
 
+// 別の日の QR を反映したあとの画面か。前の日の値（QR にない欄）が残るので、続けて反映しない（V3.8.0）
+function otherDayApplied(p) {
+  return appliedDate && appliedDate !== p.date
+    ? '<div class="err">この画面には ' + esc(md(appliedDate)) + " の QR を反映済みです。前の日の数が残るので、" + esc(md(p.date)) + " の QR は反映しません。ページを開き直してから読んでください</div>"
+    : "";
+}
+
 // 読めた：確かめてから確認の表を出す（まだ欄は変えない）
 function got(form, text) {
   var p = window.DailyQr.parse(text);
@@ -120,10 +127,14 @@ function renderPreview(form) {
   var date = entryDate(form);
   var head = '<div class="sec-title">' + esc(md(p.date) + " " + p.hm + " の集計") + "</div>";
   if (p.date !== date) { show(form, head + dateMismatch(p.date, date) + closeBtn()); return; }
+  if (otherDayApplied(p)) { show(form, head + otherDayApplied(p) + closeBtn()); return; }
   var warns = [];
   if (p.incomplete) warns.push("不完全な集計です（daily.html の画面で内容を確かめてください）");
   if (!p.oi) warns.push("注射の欄は QR にありません。外来注射箋と病棟別注射は手で入れてください（入れないなら、病棟別注射のチェックを外してください。初めからオンなので、空のまま送ると 0 になります）");
   if (!p.op) warns.push("外来処方箋は QR にありません。手で入れてください（外来のほかの欄と一緒に送られるので、空のままだと 0 になります）");
+  if (!p.mg) warns.push("持参薬は QR にありません。手で入れてください（空のままだと 0 になります）");
+  if (p.medsCaution) warns.push("持参薬の集計に注意があります（daily.html の画面で確かめてください）");
+  var hand = (p.mg ? "" : "持参薬・") + "1包化・薬剤管理指導";
   var rows = window.DailyQr.rows(p).map(function (r) {
     var nc = numOf(form.querySelector(r.cntSel)), nd = numOf(form.querySelector(r.doseSel));
     var diff = nc !== r.cnt || nd !== r.dose;
@@ -133,8 +144,8 @@ function renderPreview(form) {
   show(form, head +
     warns.map(function (w) { return '<div class="err">' + esc(w) + "</div>"; }).join("") +
     '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>欄</th><th class="num">いまの値</th><th class="num">QR の値</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-    '<div class="hint">変わる行は太字です。［反映］で QR にある欄だけを書き換えます（持参薬・1包化・薬剤管理指導などはそのまま）。' +
-    "QR の反映と、同じセクションの手打ち（持参薬・1包化・薬剤管理指導）は、この画面で続けて入れ、1つの下書きで送ってください（別々に送ると、承認のときに片方が 0 になります）。</div>" +
+    '<div class="hint">変わる行は太字です。［反映］で QR にある欄だけを書き換えます（' + hand + "などはそのまま）。" +
+    "QR の反映と、同じセクションの手打ち（" + hand + "）は、この画面で続けて入れ、1つの下書きで送ってください（別々に送ると、承認のときに片方が 0 になります）。</div>" +
     '<div class="qr-actions"><button type="button" class="btn btn-primary" data-qr-apply>反映</button><button type="button" class="btn" data-qr-close>閉じる</button></div>');
 }
 
@@ -143,6 +154,7 @@ function applyNow(form) {
   parsed = null;
   var date = entryDate(form);
   if (p.date !== date) { show(form, dateMismatch(p.date, date) + closeBtn()); return; } // 確認の表を出したあとで日付を変えた
+  if (otherDayApplied(p)) { show(form, otherDayApplied(p) + closeBtn()); return; }
   try {
     window.DailyQr.apply(form, p);
     appliedDate = p.date;

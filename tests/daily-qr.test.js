@@ -96,6 +96,35 @@ test("fields：病棟名で欄を選ぶ（並び順に頼らない）", function
   assert.strictEqual(get('[data-field="rxInjCnt"]'), 2);
   assert.strictEqual(f.length, (2 + 5 + 15) * 2);
 });
+// ---- 持参薬（V3.8.0。rx-diff の test/daily-meds-test.js と同じ形） ----
+var MG = EX + ";mg=1.1,0.0,1.11,0.0,2.5";
+test("mg：病棟ごとに件数・剤数を読み、持参薬の欄を選ぶ", function () {
+  var r = Q.parse(MG);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.medsCaution, false);
+  assert.deepStrictEqual(r.mg[2], { ward: "うりずん北", cnt: 1, dose: 11 });
+  var f = Q.fields(r);
+  assert.strictEqual(f.length, (2 + 5 + 20) * 2);
+  assert.strictEqual(f.filter(function (x) { return x.selector === '[data-wardrx-ward="はいさい"][data-wardrx-kind="meds"][data-wardrx-metric="dose"]'; })[0].value, 5);
+});
+test("mg なし → 持参薬の欄を返さない", function () {
+  assert.ok(!("mg" in Q.parse(EX)));
+  assert.ok(Q.fields(Q.parse(EX)).every(function (x) { return x.selector.indexOf('"meds"') < 0; }));
+});
+test("mw=1 → 注意。mw だけ・ほかの値 → エラー", function () {
+  assert.strictEqual(Q.parse(MG + ";mw=1").medsCaution, true);
+  assert.ok(err(EX + ";mw=1"));
+  assert.ok(err(MG + ";mw=0"));
+});
+test("mg の形が違う・件数が剤数より多い・2回ある → エラー", function () {
+  ["", "1.1", Z5 + ",0.0", "2.1,0.0,0.0,0.0,0.0", "0.1,0.0,0.0,0.0,0.0", "1.100000,0.0,0.0,0.0,0.0", "01.1,0.0,0.0,0.0,0.0"].forEach(function (v) { assert.ok(err(EX + ";mg=" + v), v); });
+  assert.ok(err(MG + ";mg=" + Z5));
+});
+test("全部 99999＋持参薬＋注意（377字）を読める", function () {
+  var s = MAX + ";mg=" + M5 + ";mw=1";
+  assert.strictEqual(s.length, 377);
+  assert.strictEqual(Q.parse(s).mg[4].dose, 99999);
+});
 test("fields：注射なし・op なし → その欄とセクションを返さない", function () {
   var p = Q.parse(MIN);
   assert.deepStrictEqual(Q.sections(p), ["wardRx"]);
@@ -157,6 +186,18 @@ test("apply → collect：QR の欄が入り、持参薬・1包化・薬剤管�
   assert.strictEqual(c.querySelector('[data-section-toggle="wardRx"]').checked, true);
   assert.ok(c.events.indexOf('change [data-section-toggle="wardRx"]') >= 0);
   assert.ok(c.events.some(function (e) { return e.indexOf("input [data-wardrx-ward") === 0; }));
+});
+test("apply → collect：mg があれば持参薬も入り、1包化は残る。mg なしで読み直したら、前の持参薬は残る", function () {
+  var c = fakeForm(W.EntrySections);
+  c.querySelector("#entryDate").value = "2026-12-17";
+  c.querySelector('[data-wardrx-ward="はいさい"][data-wardrx-kind="ippoka"][data-wardrx-metric="dose"]').value = "7";
+  Q.apply(c, Q.parse(MG));
+  var row = function (n) { return JSON.parse(JSON.stringify(W.EntryForm.collect(c).payload)).wardRx.filter(function (r) { return r.name === n; })[0]; };
+  assert.deepStrictEqual(["かりゆし", "ゆいゆい", "うりずん北", "うりずん南", "はいさい"].map(function (n) { var m = row(n).meds; return m.cnt + "/" + m.dose; }), ["1/1", "0/0", "1/11", "0/0", "2/5"]);
+  assert.strictEqual(row("はいさい").ippoka.dose, 7);
+  assert.deepStrictEqual(row("はいさい").total, { cnt: 16 + 9 + 2, dose: 66 + 9 + 5 + 7 });
+  Q.apply(c, Q.parse(EX));
+  assert.deepStrictEqual(row("うりずん北").meds, { cnt: 1, dose: 11 });
 });
 test("apply：op なし・注射なし → その欄とチェックは変わらない", function () {
   var c = fakeForm(W.EntrySections);

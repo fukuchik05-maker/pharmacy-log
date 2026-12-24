@@ -1,4 +1,5 @@
 // 業務日誌の処理件数の QR（rx-diff の daily.html が出す。形式 PLOG1）を解き、かんたん入力の欄に入れる（V3.6.0）
+// V3.8.0：任意の項目 mg（持参薬の件数・剤数）と mw（集計の注意）を足す。設計は rx-diff リポジトリの docs/superpowers/specs/2026-12-24-daily-meds-csv-design.md §5・§6
 // 設計：rx-diff リポジトリの docs/superpowers/specs/2026-12-17-daily-count-qr-design.md §5.3・§6
 (function (root) {
   "use strict";
@@ -9,6 +10,8 @@
   var NUM = "(0|[1-9]\\d{0,4})"; // 0〜99999、先頭の0なし
   var PAIR_RE = new RegExp("^" + NUM + "\\." + NUM + "$");
   var WARDRX = [{ key: "te", kind: "teiki", label: "定期" }, { key: "ri", kind: "rinji", label: "臨時" }, { key: "ta", kind: "taiin", label: "退院" }];
+
+  var MEDS = { key: "mg", kind: "meds", label: "持参薬" }; // あるときだけ（V3.8.0）
 
   function fail(error) { return { ok: false, error: error }; }
   function isRealDate(y, m, d) {
@@ -63,6 +66,12 @@
       res[x.key] = wards(kv[x.key]);
       if (!res[x.key]) return fail("QR の病棟処方箋（" + x.label + "）の数が正しくありません");
     }
+    if (has("mw") && (!has("mg") || kv.mw !== "1")) return fail("QR の持参薬の印（mw）が正しくありません");
+    if (has("mg")) {
+      res.mg = wards(kv.mg);
+      if (!res.mg || res.mg.some(function (w) { return w.cnt > w.dose || (w.cnt === 0 && w.dose > 0); })) return fail("QR の持参薬の数が正しくありません");
+      res.medsCaution = has("mw");
+    }
     return res;
   }
 
@@ -77,7 +86,7 @@
       var b = '[data-winj-ward="' + attr(w.ward) + '"]';
       out.push({ section: "winj", label: "病棟別注射 " + w.ward, cntSel: b + '[data-winj-kind="cnt"]', doseSel: b + '[data-winj-kind="dose"]', cnt: w.cnt, dose: w.dose });
     });
-    WARDRX.forEach(function (x) {
+    WARDRX.concat(p.mg ? [MEDS] : []).forEach(function (x) {
       p[x.key].forEach(function (w) {
         var b = '[data-wardrx-ward="' + attr(w.ward) + '"][data-wardrx-kind="' + x.kind + '"]';
         out.push({ section: "wardRx", label: "病棟処方箋 " + x.label + " " + w.ward, cntSel: b + '[data-wardrx-metric="cnt"]', doseSel: b + '[data-wardrx-metric="dose"]', cnt: w.cnt, dose: w.dose });
@@ -98,7 +107,7 @@
     return out;
   }
 
-  // 入力画面に入れる。QR にある欄だけを変え、ほかの欄（持参薬・1包化・薬剤管理指導など）には触れない
+  // 入力画面に入れる。QR にある欄だけを変え、ほかの欄（1包化・薬剤管理指導など。mg がなければ持参薬も）には触れない
   // 欄が1つでも見つからなければ、何も変えずに例外（画面の作りが変わったとき）
   function apply(container, p) {
     var list = fields(p).map(function (f) {
